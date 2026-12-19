@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SK Vision Cast</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#05060a;color:#e8ecff;font:16px system-ui,sans-serif;text-align:center;padding:20px}
+h1{margin:0;font-size:36px;background:linear-gradient(90deg,#7cf,#a8f);-webkit-background-clip:text;background-clip:text;color:transparent}
+button{font:600 18px system-ui;color:#fff;border:0;border-radius:999px;padding:14px 34px;background:linear-gradient(90deg,#3a6bff,#8a4bff)}
+#code{font:700 64px ui-monospace,monospace;letter-spacing:.15em}video{max-width:min(520px,90vw);border-radius:10px;display:none}p{margin:0;opacity:.75}</style>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script></head><body>
+<h1>SK Vision Cast</h1><p>Send your computer screen into your phone's VR station.</p>
+<button id="b">Start sharing</button><div id="code"></div><p id="s"></p><video id="v" muted autoplay playsinline></video>
+<script>
+const $=i=>document.getElementById(i), A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const code=Array.from({length:5},()=>A[Math.random()*A.length|0]).join('');
+// put H.264 first: hardware encoded, lowest delay
+function h264(sdp){const L=sdp.split('\r\n'),i=L.findIndex(l=>l.startsWith('m=video'));if(i<0)return sdp;
+ const h=L.filter(l=>/^a=rtpmap:\d+ H264\//.test(l)).map(l=>l.match(/:(\d+)/)[1]),p=L[i].split(' '),pts=p.slice(3);
+ L[i]=p.slice(0,3).concat(pts.filter(x=>h.includes(x)),pts.filter(x=>!h.includes(x))).join(' ');return L.join('\r\n')}
+function tune(call){call.peerConnection.getSenders().filter(s=>s.track&&s.track.kind==='video').forEach(async s=>{
+ const p=s.getParameters();if(!p.encodings||!p.encodings.length)p.encodings=[{}];
+ p.encodings[0].maxBitrate=10e6;p.encodings[0].maxFramerate=60;p.degradationPreference='maintain-framerate';
+ try{await s.setParameters(p)}catch(_){}})}
+$('b').onclick=async()=>{
+ let stream;
+ try{stream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:60,max:60},width:{ideal:1280},height:{ideal:720}},audio:true})}
+ catch(e){$('s').textContent='Sharing was cancelled. Click Start sharing again.';return}
+ const t=stream.getVideoTracks()[0];t.contentHint='motion';t.onended=()=>location.reload();
+ $('v').srcObject=stream;$('v').style.display='block';$('b').style.display='none';
+ const peer=new Peer('skv-'+code);
+ peer.on('open',()=>{$('code').textContent=code;$('s').textContent='On your phone open SK Vision, tap 📺 Cast and type this code.'});
+ peer.on('call',c=>{c.answer(stream,{sdpTransform:h264});c.on('stream',()=>tune(c));setTimeout(()=>tune(c),1500)});
+ peer.on('error',e=>{$('s').textContent='Problem: '+e.type+'. Refresh this page and try again.'});
+};
+</script></body></html>
