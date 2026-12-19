@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>SK Vision YouTube</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#05060a;color:#e8ecff;font:15px system-ui,sans-serif}
+body{display:flex;flex-direction:column;height:100dvh;padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom))}
+#bar{display:flex;gap:6px;flex-wrap:wrap}
+#q{flex:1;min-width:140px;font:15px system-ui;padding:10px 14px;border-radius:999px;border:1px solid rgba(140,170,255,.4);background:#10142a;color:#e8ecff;outline:0}
+button,#vr{font:600 14px system-ui;color:#fff;border:0;border-radius:999px;padding:10px 16px;background:#2a3566;text-decoration:none}
+#go{background:linear-gradient(90deg,#3a6bff,#8a4bff)}
+#pl{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;margin:8px 0}
+iframe{border:0;border-radius:10px;background:#000;aspect-ratio:16/9;width:min(100%,calc((100dvh - 130px)*16/9));max-height:100%}
+#h{display:flex;gap:6px;overflow-x:auto;min-height:54px}
+#h img{height:54px;border-radius:6px;cursor:pointer;flex:none}
+#msg{text-align:center;opacity:.7;padding:20px}
+</style></head><body>
+<div id="bar"><input id="q" placeholder="Paste a YouTube link or playlist, or type to search"><button id="go">▶ Play</button><button id="se">🔍 Search</button><a id="vr" href="index.html">🥽 VR</a></div>
+<div id="pl"><div id="msg">No login needed. Paste a link and press Play.</div></div>
+<div id="h"></div>
+<script>
+const $=i=>document.getElementById(i);
+const vidOf=s=>(s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/)||(/^[\w-]{11}$/.test(s.trim())?[0,s.trim()]:[]))[1];
+const listOf=s=>(s.match(/[?&]list=([\w-]+)/)||[])[1];
+let hist=[];try{hist=JSON.parse(localStorage.getItem('skh')||'[]')}catch(_){}
+function drawH(){$('h').innerHTML=hist.map(i=>`<img src="https://i.ytimg.com/vi/${i}/mqdefault.jpg" data-i="${i}" alt="">`).join('')}
+function play(s){
+ const id=vidOf(s),ls=listOf(s); if(!id&&!ls)return false;
+ const base='https://www.youtube-nocookie.com/embed/', o='autoplay=1&playsinline=1&rel=0&modestbranding=1';
+ $('pl').innerHTML=`<iframe allow="autoplay;encrypted-media;fullscreen;picture-in-picture" allowfullscreen src="${id?base+id+'?'+o+(ls?'&list='+ls:''):base+'videoseries?list='+ls+'&'+o}"></iframe>`;
+ if(id){hist=[id,...hist.filter(x=>x!==id)].slice(0,12);try{localStorage.setItem('skh',JSON.stringify(hist))}catch(_){}drawH();$('vr').href='index.html?v='+id}
+ return true}
+const run=()=>{if(!play($('q').value))search()};
+const search=()=>{const t=$('q').value.trim();window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(t),'_blank')};
+$('go').onclick=run;$('se').onclick=search;$('q').onkeydown=e=>{if(e.key==='Enter')run()};
+$('h').onclick=e=>{const i=e.target.dataset.i;if(i){$('q').value='https://youtu.be/'+i;play(i)}};
+drawH();
+</script></body></html>
